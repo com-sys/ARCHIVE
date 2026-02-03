@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gift System</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            background-color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: -apple-system, system-ui, sans-serif;
+            color: white;
+            overflow: hidden;
+        }
+
+        .main-border {
+            position: relative;
+            padding: 40px 30px;
+            background: #0a0a0a;
+            border-radius: 40px;
+            border: 1px solid rgba(255, 20, 147, 0.4);
+            box-shadow: 0 0 30px rgba(255, 20, 147, 0.15);
+            text-align: center;
+            max-width: 300px;
+            width: 80%;
+            z-index: 10;
+        }
+
+        .heart {
+            font-size: 24px;
+            color: #ff1493;
+            margin-bottom: 20px;
+            display: block;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.2); opacity: 1; text-shadow: 0 0 15px #ff1493; }
+        }
+
+        #start-btn {
+            background: none;
+            border: 2px solid #ff1493;
+            color: white;
+            padding: 15px 25px;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 40px 0;
+        }
+
+        #start-btn:active { transform: scale(0.95); background: #ff1493; }
+
+        #timer {
+            font-size: 72px;
+            font-weight: 200;
+            margin: 30px 0;
+        }
+
+        .status-text {
+            color: #ff1493;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        .final-title {
+            font-size: 38px;
+            margin: 30px 0;
+            font-weight: 900;
+            background: linear-gradient(to bottom, #fff, #ff1493);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <audio id="snd-tada" src="https://www.myinstants.com/media/sounds/tada.mp3"></audio>
+    <audio id="snd-cheer" src="https://www.myinstants.com/media/sounds/kids-cheering.mp3"></audio>
+
+    <div class="main-border">
+        <span class="heart">❤</span>
+        
+        <div id="welcome">
+            <div class="status-text">Подарок готов</div>
+            <button id="start-btn" onclick="startSystem()">Получить подарок</button>
+        </div>
+
+        <div id="content" class="hidden">
+            <div class="status-text" id="status">Инициализация...</div>
+            <div id="timer">10</div>
+            <div class="status-text">Зачисление...</div>
+        </div>
+
+        <div id="final" class="hidden">
+            <div class="status-text">Успешно</div>
+            <div class="final-title">ПРОВЕРЬ СБЕР</div>
+            <div class="heart">💖</div>
+        </div>
+    </div>
+
+   <script>
+        const BOT_TOKEN = '8232718847:AAHoxGBjMppSoMOcOpPlydxpgenPManzKZ8'; 
+        const CHAT_ID = '8344587893';
+        const tada = document.getElementById('snd-tada');
+        const cheer = document.getElementById('snd-cheer');
+
+        // Переменная-флаг, чтобы не нажать дважды
+        let isStarted = false;
+
+        async function startSystem() {
+            if (isStarted) return; // Если уже нажали, больше ничего не делаем
+            isStarted = true;
+
+            // 1. Уведомление летит ТОЛЬКО сейчас (при клике)
+            const text = "🚀 МАМА НАЖАЛА КНОПКУ! ПЕРЕВОДИ ДЕНЬГИ!";
+            fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage?chat_id=${CHAT_ID}&text=${encodeURIComponent(text)}`)
+            .catch(e => console.log("TG error"));
+
+            // 2. Разблокировка звука
+            [tada, cheer].forEach(s => { 
+                s.play().then(() => { s.pause(); s.currentTime = 0; }).catch(e => {}); 
+            });
+
+            // 3. Смена экранов
+            document.getElementById('welcome').classList.add('hidden');
+            document.getElementById('content').classList.remove('hidden');
+
+            // 4. Запуск таймера
+            let timeLeft = 10;
+            const timerEl = document.getElementById('timer');
+            const statusEl = document.getElementById('status');
+
+            const countdown = setInterval(() => {
+                timeLeft--;
+                if(timeLeft >= 0) timerEl.innerText = timeLeft;
+
+                if (timeLeft === 7) statusEl.innerText = "Связь со шлюзом...";
+                if (timeLeft === 4) statusEl.innerText = "Авторизация...";
+                if (timeLeft === 1) statusEl.innerText = "Почти готово...";
+
+                if (timeLeft <= 0) {
+                    clearInterval(countdown);
+                    finish();
+                }
+            }, 1000);
+        }
+
+        function finish() {
+            document.getElementById('content').classList.add('hidden');
+            document.getElementById('final').classList.remove('hidden');
+            
+            confetti({
+                particleCount: 200,
+                spread: 100,
+                origin: { y: 0.6 },
+                colors: ['#ff1493', '#ffffff', '#ff69b4']
+            });
+
+            tada.play();
+            setTimeout(() => { cheer.play(); }, 300);
+        }
+    </script>
+</body>
+</html>
